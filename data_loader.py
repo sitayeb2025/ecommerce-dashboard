@@ -82,9 +82,9 @@ def convert_date_columns(df, date_columns=None):
                 # Afficher info de conversion
                 non_converted = df[col].isna().sum()
                 if non_converted > 0:
-                    st.warning(f"⚠️ {non_converted} valeurs dans '{col}' n'ont pas pu être converties en date")
+                    st.warning(f" {non_converted} valeurs dans '{col}' n'ont pas pu être converties en date")
             except Exception as e:
-                st.error(f"❌ Erreur lors de la conversion de '{col}': {str(e)}")
+                st.error(f" Erreur lors de la conversion de '{col}': {str(e)}")
     
     return df
 
@@ -149,12 +149,24 @@ def load_csv(file_path, sep=';', encoding='utf-8'):
         DataFrame pandas
     """
     try:
-        df = pd.read_csv(file_path, sep=sep, encoding=encoding)
+        # Optimisation: utiliser des types de données optimisés et charger en chunks si possible
+        # Déterminer les colonnes et types optimisés pour les gros fichiers
+        df = pd.read_csv(
+            file_path, 
+            sep=sep, 
+            encoding=encoding,
+            low_memory=False  # Éviter les avertissements
+        )
         return df
     except UnicodeDecodeError:
         # Essayer avec un autre encodage
         try:
-            df = pd.read_csv(file_path, sep=sep, encoding='latin-1')
+            df = pd.read_csv(
+                file_path, 
+                sep=sep, 
+                encoding='latin-1',
+                low_memory=False
+            )
             return df
         except Exception as e:
             st.error(f"❌ Erreur de chargement CSV: {str(e)}")
@@ -313,3 +325,60 @@ def preview_data(df, rows=5, title="👀 Aperçu des données"):
         st.caption(f"Affichage de {rows} premières lignes")
         if st.button("🔄 Actualiser", key=f"refresh_{title}"):
             st.rerun()
+
+@st.cache_data
+def load_all_datasets():
+    """
+    Charger tous les datasets du dashboard
+    Optimisé avec indicateurs de progression et caching amélioré
+    
+    Returns:
+        tuple: (events, categories, item_properties)
+    """
+    # Créer un placeholder pour afficher la progression
+    progress_placeholder = st.empty()
+    
+    try:
+        # Charger Events
+        progress_placeholder.info("⏳ Chargement des transactions (Events)...")
+        events = load_data('data/cleaning/events_donnees_nettoyees.csv', sep=';')
+        
+        # Charger Catégories
+        progress_placeholder.info("⏳ Chargement des catégories...")
+        categories = load_data('data/cleaning/category_tree_donnees_nettoyees.csv', sep=';')
+        
+        # Charger Item Properties (optimisé pour gros fichier)
+        progress_placeholder.info("⏳ Chargement des propriétés produits (peut prendre du temps)...")
+        item_properties = load_data('data/cleaning/item_properties_donnees_nettoyees.csv', sep=';')
+        
+        # Succès
+        progress_placeholder.success("✅ Données chargées avec succès!")
+        
+        # Clear le message après 2 secondes
+        import time
+        time.sleep(1)
+        progress_placeholder.empty()
+        
+        return events, categories, item_properties
+    
+    except Exception as e:
+        progress_placeholder.error(f"❌ Erreur lors du chargement: {str(e)}")
+        raise
+
+
+@st.cache_data
+def load_events_only():
+    """Charger uniquement les données Events (pour optimisation par page)"""
+    return load_data('data/cleaning/events_donnees_nettoyees.csv', sep=';')
+
+
+@st.cache_data
+def load_categories_only():
+    """Charger uniquement les catégories (pour optimisation par page)"""
+    return load_data('data/cleaning/category_tree_donnees_nettoyees.csv', sep=';')
+
+
+@st.cache_data
+def load_item_properties_only():
+    """Charger uniquement les propriétés produits (pour optimisation par page)"""
+    return load_data('data/cleaning/item_properties_donnees_nettoyees.csv', sep=';')

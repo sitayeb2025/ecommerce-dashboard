@@ -3,6 +3,7 @@
 Remplaçant Tableau par Streamlit - Version ultra-moderne
 """
 
+import sys
 import streamlit as st
 import pandas as pd
 import numpy as np
@@ -286,6 +287,21 @@ st.sidebar.markdown("""
     </div>
 """, unsafe_allow_html=True)
 
+# Navigation dans le sidebar
+st.sidebar.markdown("### 🧭 Navigation")
+nav_sections = {
+    "📈 KPIs": "#kpis",
+    "📊 Analyses Détaillées": "#analyses",
+    "📚 Exploration des Données": "#exploration",
+    "🧪 Tests A/B": "#tests-ab",
+    "📚 Jeux de Données": "#jeux-donnees"
+}
+
+for label, anchor in nav_sections.items():
+    st.sidebar.markdown(f"[{label}]({anchor})", unsafe_allow_html=True)
+
+st.sidebar.markdown("---")
+
 # Filtre : Période
 st.sidebar.markdown("### 📅 Période")
 min_date = events['timestamp'].min().date()
@@ -335,6 +351,7 @@ with st.sidebar.expander("📊 Voir les statistiques"):
 # 5️⃣ SECTION KPI (KEY PERFORMANCE INDICATORS) - MODERN DESIGN
 # ============================================================================
 
+st.markdown('<div id="kpis"></div>', unsafe_allow_html=True)
 st.markdown("""
     <h2 style="color: #667eea; border-bottom: 3px solid #ff7f0e; padding-bottom: 0.8rem;">
         📈 KPIs - Indicateurs Clés de Performance
@@ -386,6 +403,7 @@ with col4:
 # ============================================================================
 
 st.markdown('<div class="section-divider"></div>', unsafe_allow_html=True)
+st.markdown('<div id="analyses"></div>', unsafe_allow_html=True)
 st.markdown("""
     <h2 style="color: #667eea; border-bottom: 3px solid #ff7f0e; padding-bottom: 0.8rem;">
         📊 Analyses Détaillées & Visualisations
@@ -545,6 +563,7 @@ with col2:
 # ============================================================================
 
 st.markdown('<div class="section-divider"></div>', unsafe_allow_html=True)
+st.markdown('<div id="exploration"></div>', unsafe_allow_html=True)
 st.markdown("""
     <h2 style="color: #667eea; border-bottom: 3px solid #ff7f0e; padding-bottom: 0.8rem;">
         🔍 Exploration des Données
@@ -603,3 +622,330 @@ st.markdown("""
         </small>
     </div>
 """.format(datetime.now().strftime("%d/%m/%Y %H:%M:%S")), unsafe_allow_html=True)
+# ============================================================================
+# 9️⃣ SECTION A/B TESTING
+# ============================================================================
+
+st.markdown('<div class="section-divider"></div>', unsafe_allow_html=True)
+st.markdown('<div id="tests-ab"></div>', unsafe_allow_html=True)
+st.markdown("""
+    <h2 style="color: #667eea; border-bottom: 3px solid #ff7f0e; padding-bottom: 0.8rem;">
+        🧪 Tests A/B - Optimisation du Site
+    </h2>
+""", unsafe_allow_html=True)
+
+# Charger les résultats A/B si disponibles
+import os
+import json
+
+ab_results_path = 'results/ab_test_results.json'
+
+if os.path.exists(ab_results_path):
+    with open(ab_results_path, 'r', encoding='utf-8') as f:
+        ab_results = json.load(f)
+    
+    # Créer des onglets pour chaque test
+    ab_tabs = st.tabs([f"🧪 {result['name']}" for key, result in ab_results.items()])
+    
+    for tab, (key, result) in zip(ab_tabs, ab_results.items()):
+        with tab:
+            col1, col2 = st.columns([2, 1])
+            
+            with col1:
+                st.markdown(f"**Description:** {result['description']}")
+                st.markdown(f"**Hypothèse:** {result['hypothesis']}")
+            
+            with col2:
+                if result.get('significant', False):
+                    st.success(f"✅ Significatif (p={result.get('p_value', 0):.4f})")
+                else:
+                    st.warning(f"⚠️ Non significatif")
+            
+            # Comparaison des variantes
+            col1, col2, col3 = st.columns(3)
+            
+            with col1:
+                st.subheader("Variante A (Contrôle)")
+                st.write(result.get('variant_a', 'N/A'))
+                st.caption(f"{result.get('sample_size_a', 'N/A'):,} visiteurs")
+            
+            with col2:
+                st.subheader("Amélioration")
+                improvement = result.get('improvement', 0)
+                color = "green" if improvement > 0 else "red"
+                st.markdown(f"<h2 style='color: {color};'>{improvement:+.1f}%</h2>", unsafe_allow_html=True)
+            
+            with col3:
+                st.subheader("Variante B (Test)")
+                st.write(result.get('variant_b', 'N/A'))
+                st.caption(f"{result.get('sample_size_b', 'N/A'):,} visiteurs")
+            
+            # Détails des résultats
+            st.divider()
+            st.subheader("📊 Résultats Détaillés")
+            
+            result_cols = st.columns(3)
+            
+            for idx, (k, v) in enumerate(result.items()):
+                if k not in ['scenario', 'name', 'description', 'hypothesis', 'variant_a', 
+                           'variant_b', 'metric', 'duration_days', 'sample_size_a', 
+                           'sample_size_b', 'significant', 'improvement', 'p_value']:
+                    col = result_cols[idx % 3]
+                    with col:
+                        if isinstance(v, float):
+                            st.metric(k.replace('_', ' ').title(), f"{v:.2f}")
+                        else:
+                            st.metric(k.replace('_', ' ').title(), v)
+            
+            # Recommandation
+            st.divider()
+            if result.get('significant', False):
+                improvement = result.get('improvement', 0)
+                if improvement > 0:
+                    st.success(f"🎯 **RECOMMANDATION: IMPLÉMENTER LA VARIANTE B**\n\nLa variante B montre une amélioration statistiquement significative de {improvement:.1f}%.")
+                else:
+                    st.error(f"🎯 **RECOMMANDATION: CONSERVER LA VARIANTE A**\n\nLa variante A surpasse la variante B.")
+            else:
+                st.info(f"❓ **RECOMMANDATION: CONTINUER LE TEST**\n\nRésultat non significatif (p={result.get('p_value', 0):.4f}). Augmenter la taille de l'échantillon.")
+
+else:
+    st.info("📊 Les résultats A/B testing ne sont pas encore disponibles. Exécutez `python scripts/run_ab_tests.py` pour générer les résultats.")
+
+# ============================================================================
+# 🔟 SECTION JEUX DE DONNÉES - EXPLORATION ET VISUALISATION
+# ============================================================================
+
+st.markdown('<div class="section-divider"></div>', unsafe_allow_html=True)
+st.markdown('<div id="jeux-donnees"></div>', unsafe_allow_html=True)
+st.markdown("""
+    <h2 style="color: #667eea; border-bottom: 3px solid #ff7f0e; padding-bottom: 0.8rem;">
+        📚 Jeux de Données - Exploration Complète
+    </h2>
+""", unsafe_allow_html=True)
+
+# Importer l'explorateur de données
+sys.path.insert(0, 'scripts')
+try:
+    from dataset_explorer import DatasetExplorer
+    explorer = DatasetExplorer()
+    
+    # Créer des onglets pour chaque dataset
+    dataset_tabs = st.tabs([
+        "📊 Events (Transactions)",
+        "🗂️ Catégories",
+        "📦 Propriétés Produits",
+        "📈 Comparaison"
+    ])
+    
+    with dataset_tabs[0]:
+        st.markdown("### 📊 Dataset - Events (Transactions)")
+        st.write("""
+        Ce dataset contient toutes les transactions et événements du site e-commerce.
+        **Colonnes principales:** visitorid, timestamp, eventtype, itemid, transactionid
+        """)
+        
+        # Afficher les statistiques
+        col1, col2, col3, col4 = st.columns(4)
+        with col1:
+            st.metric("📋 Transactions", f"{len(events):,}")
+        with col2:
+            st.metric("👥 Visiteurs uniques", f"{events['visitorid'].nunique():,}")
+        with col3:
+            st.metric("📦 Produits uniques", f"{events['itemid'].nunique():,}")
+        with col4:
+            st.metric("⏰ Période", f"{(events['timestamp'].max() - events['timestamp'].min()).days} jours")
+        
+        # Tabs d'exploration
+        exp_tabs = st.tabs(["👀 Aperçu", "📈 Distributions", "🔗 Corrélations", "⚠️ Qualité"])
+        
+        with exp_tabs[0]:
+            st.write("**Premières transactions:**")
+            st.dataframe(events.head(20), use_container_width=True)
+        
+        with exp_tabs[1]:
+            # Visualiser la distribution des événements
+            event_dist = events['eventtype'].value_counts()
+            fig = px.pie(
+                values=event_dist.values,
+                names=event_dist.index,
+                title="Distribution des types d'événements",
+                hole=0.3
+            )
+            st.plotly_chart(fig, use_container_width=True)
+        
+        with exp_tabs[2]:
+            numeric_events = events.select_dtypes(include=['int64', 'float64'])
+            if len(numeric_events.columns) > 1:
+                corr = numeric_events.corr()
+                fig = px.imshow(corr, color_continuous_scale="RdBu_r", 
+                               title="Corrélations - Events")
+                st.plotly_chart(fig, use_container_width=True)
+        
+        with exp_tabs[3]:
+            col1, col2, col3 = st.columns(3)
+            with col1:
+                duplicates = events.duplicated().sum()
+                st.metric("🔄 Doublons", f"{duplicates}")
+            with col2:
+                missing = events.isnull().sum().sum()
+                st.metric("⚠️ Manquantes", f"{missing}")
+            with col3:
+                completeness = (1 - missing/(len(events)*len(events.columns)))*100 if len(events) > 0 else 0
+                st.metric("✅ Complétude", f"{completeness:.1f}%")
+    
+    with dataset_tabs[1]:
+        st.markdown("### 🗂️ Dataset - Catégories")
+        st.write("""
+        Hiérarchie des catégories de produits.
+        **Colonnes:** categoryid, parentid, categoryname
+        """)
+        
+        col1, col2, col3 = st.columns(3)
+        with col1:
+            st.metric("📂 Catégories", f"{len(categories):,}")
+        with col2:
+            unique_parent = categories['parentid'].nunique() if 'parentid' in categories.columns else 0
+            st.metric("🌳 Parents uniques", f"{unique_parent}")
+        with col3:
+            st.metric("📝 Colonnes", f"{len(categories.columns)}")
+        
+        exp_tabs = st.tabs(["👀 Aperçu", "🌳 Hiérarchie", "📊 Structure", "⚠️ Qualité"])
+        
+        with exp_tabs[0]:
+            st.dataframe(categories.head(20), use_container_width=True)
+        
+        with exp_tabs[1]:
+            if 'parentid' in categories.columns:
+                parent_counts = categories['parentid'].value_counts().head(15)
+                fig = px.bar(
+                    x=parent_counts.values,
+                    y=parent_counts.index.astype(str),
+                    orientation='h',
+                    title="Top 15 Parents - Nombre de sous-catégories",
+                    color_discrete_sequence=['#667eea']
+                )
+                st.plotly_chart(fig, use_container_width=True)
+        
+        with exp_tabs[2]:
+            st.write("**Structure du dataset:**")
+            type_info = pd.DataFrame({
+                'Colonne': categories.columns,
+                'Type': categories.dtypes.astype(str),
+                'Non-null': categories.count(),
+                'Unique': categories.nunique()
+            })
+            st.dataframe(type_info, use_container_width=True)
+        
+        with exp_tabs[3]:
+            col1, col2, col3 = st.columns(3)
+            with col1:
+                st.metric("🔄 Doublons", f"{categories.duplicated().sum()}")
+            with col2:
+                st.metric("⚠️ Manquantes", f"{categories.isnull().sum().sum()}")
+            with col3:
+                missing = categories.isnull().sum().sum()
+                completeness = (1 - missing/(len(categories)*len(categories.columns)))*100 if len(categories) > 0 else 0
+                st.metric("✅ Complétude", f"{completeness:.1f}%")
+    
+    with dataset_tabs[2]:
+        st.markdown("### 📦 Dataset - Propriétés Produits")
+        st.write("""
+        Propriétés et caractéristiques des produits.
+        ⚠️ **Note:** Ce dataset est volumineux (1GB). 
+        Les statistiques affichées sont basées sur les données disponibles.
+        """)
+        
+        col1, col2, col3 = st.columns(3)
+        with col1:
+            st.metric("📊 Propriétés", f"{len(item_properties):,}")
+        with col2:
+            st.metric("💾 Taille approx", "~1 GB")
+        with col3:
+            st.metric("📏 Colonnes", len(item_properties.columns))
+        
+        exp_tabs = st.tabs(["👀 Aperçu", "📋 Structure", "🏷️ Propriétés Top", "⚠️ Qualité"])
+        
+        with exp_tabs[0]:
+            st.write("**Échantillon de propriétés:**")
+            sample_size = min(50, len(item_properties))
+            st.dataframe(item_properties.head(sample_size), use_container_width=True)
+        
+        with exp_tabs[1]:
+            st.write("**Structure du dataset:**")
+            type_info = pd.DataFrame({
+                'Colonne': item_properties.columns,
+                'Type': item_properties.dtypes.astype(str),
+            })
+            st.dataframe(type_info, use_container_width=True)
+        
+        with exp_tabs[2]:
+            if 'property' in item_properties.columns:
+                property_types = item_properties['property'].value_counts().head(15)
+                fig = px.bar(
+                    x=property_types.values,
+                    y=property_types.index.astype(str),
+                    orientation='h',
+                    title="Top 15 propriétés de produits",
+                    color_discrete_sequence=['#ff7f0e']
+                )
+                fig.update_layout(height=400)
+                st.plotly_chart(fig, use_container_width=True)
+        
+        with exp_tabs[3]:
+            col1, col2, col3 = st.columns(3)
+            with col1:
+                st.metric("🔄 Doublons", f"{item_properties.duplicated().sum():,}")
+            with col2:
+                missing = item_properties.isnull().sum().sum()
+                st.metric("⚠️ Manquantes", f"{missing:,}")
+            with col3:
+                completeness = (1 - missing/(len(item_properties)*len(item_properties.columns)))*100 if len(item_properties) > 0 else 0
+                st.metric("✅ Complétude", f"{completeness:.1f}%")
+    
+    with dataset_tabs[3]:
+        st.markdown("### 📈 Comparaison des Datasets")
+        
+        col1, col2, col3 = st.columns(3)
+        with col1:
+            st.metric("📊 Events", f"{len(events):,} lignes")
+        with col2:
+            st.metric("🗂️ Catégories", f"{len(categories):,} lignes")
+        with col3:
+            st.metric("📦 Item Props", f"{len(item_properties):,} lignes")
+        
+        # Statistiques comparatives
+        st.subheader("📊 Résumé Comparatif")
+        
+        comparison_data = {
+            'Dataset': ['Events', 'Catégories', 'Item Properties'],
+            'Lignes': [len(events), len(categories), len(item_properties)],
+            'Colonnes': [len(events.columns), len(categories.columns), len(item_properties.columns)],
+            'Mémoire (MB)': [
+                events.memory_usage(deep=True).sum() / 1024**2,
+                categories.memory_usage(deep=True).sum() / 1024**2,
+                item_properties.memory_usage(deep=True).sum() / 1024**2
+            ],
+        }
+        
+        comparison_df = pd.DataFrame(comparison_data)
+        st.dataframe(comparison_df, use_container_width=True)
+        
+        # Visualisation
+        fig = go.Figure()
+        fig.add_trace(go.Bar(
+            name='Lignes (milliers)',
+            x=comparison_data['Dataset'],
+            y=[x/1000 for x in comparison_data['Lignes']],
+            marker_color=['#667eea', '#764ba2', '#ff7f0e']
+        ))
+        fig.update_layout(
+            title="Volume de données par dataset",
+            yaxis_title="Nombre de lignes (milliers)",
+            height=300,
+            template='plotly_white'
+        )
+        st.plotly_chart(fig, use_container_width=True)
+
+except ImportError as e:
+    st.warning(f"⚠️ Le module DatasetExplorer n'est pas disponible. Erreur: {e}")
+    st.info("Assurez-vous que le fichier `scripts/dataset_explorer.py` existe.")
